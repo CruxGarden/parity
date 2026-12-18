@@ -10,6 +10,20 @@ across platforms. Write the acceptance criteria once. Give each client its own
 implementation and test command. Parity runs those commands, compares the
 observed behavior with the spec, and shows where the clients diverge.
 
+## Using Parity with an orchestrator
+
+Parity describes the work and verifies the result. A person, an agent or an
+external orchestrator decides who does it, when to start and when to retry.
+Agent sessions, scheduling and supervision belong to the caller.
+
+For example, a coordinator can read `parity dispatch --feature drafts`,
+wait for the shared expectations to be agreed, then give the phone and desktop
+tasks to separate developers or agents. Each task includes its dependencies,
+edit scope and verification command. After combining the changes, run
+`parity check --feature drafts --strict --json` to see the result for each
+criterion. A developer working alone can follow the same steps with
+`parity tasks` and the human-readable checks.
+
 ## Build across projects
 
 The package still installs the original `parity` command. The new
