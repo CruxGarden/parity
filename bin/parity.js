@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { init, initHelp } from '../src/init.js';
 import { demo } from '../src/demo.js';
 import { review } from '../src/review.js';
 import { load, revision, select } from '../src/project.js';
@@ -13,7 +13,7 @@ const help = [
   'Parity · one feature, independent clients',
   '',
   '  parity demo                             See a failing check and its fix in a temporary project',
-  '  parity init                             Create a small working example',
+  '  parity init                             Set up clients and features (see init --help)',
   '  parity plan [filters]                   See expectations and gaps',
   '  parity tasks --feature NAME [--role R]  Choose work or open a task',
   '  parity dispatch --feature NAME [--role R]  Export tasks without starting workers',
@@ -47,8 +47,9 @@ function overview(project, rows, running) {
   if (running) console.log(rows.filter(r => r.status === 'pass').length + '/' + rows.length + ' selected checks passed.');
 }
 
-function main() {
+async function main() {
   const [action, ...args] = process.argv.slice(2);
+  if (action === 'init' && (args.includes('--help') || args.includes('-h'))) return console.log(initHelp);
   if (!action || action === '-h' || action === '--help' || args.includes('--help')) return console.log(help);
   if (action === '--version') return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version);
   const root = process.cwd();
@@ -56,14 +57,7 @@ function main() {
     if (args.length) throw new Error('Run parity demo without options');
     return demo(fileURLToPath(new URL('../example', import.meta.url)));
   }
-  if (action === 'init') {
-    if (args.length) throw new Error('Run parity init in an empty directory');
-    const example = fileURLToPath(new URL('../example', import.meta.url));
-    const files = readdirSync(example);
-    if (files.some(file => existsSync(join(root, file)))) throw new Error('Example paths already exist. Use a fresh directory.');
-    for (const file of files) cpSync(join(example, file), join(root, file), { recursive: true, force: false, errorOnExist: true });
-    return console.log('Created a two-client example. Try parity plan and parity check --strict.');
-  }
+  if (action === 'init') return init(root, args);
   const work = ['tasks', 'dispatch', 'review'].includes(action);
   const running = action === 'check';
   if (!work && !running && action !== 'plan') throw new Error(help);
@@ -102,4 +96,4 @@ function main() {
   }
   if (gate === false) process.exitCode = 1;
 }
-try { main(); } catch (error) { console.error('Parity:', error.message); process.exitCode = 2; }
+try { await main(); } catch (error) { console.error('Parity:', error.message); process.exitCode = 2; }

@@ -24,5 +24,10 @@ jobs:
           cd smoke
           npm install --no-save ../cruxgarden-parity-*.tgz
           npx --no-install parity demo
-          npx --no-install parity init
+          npx --no-install parity init --example
           npx --no-install parity check --strict
+          mkdir ../product
+          cd ../product
+          ../smoke/node_modules/.bin/parity init --target desktop=apps/desktop --target web --feature drafts
+          ../smoke/node_modules/.bin/parity plan --json
+          ../smoke/node_modules/.bin/parity dispatch --feature drafts

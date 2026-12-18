@@ -111,7 +111,7 @@ directory, install the resulting tarball and try the bundled example.
 
 ```sh
 npm install --no-save /absolute/path/to/cruxgarden-parity-0.1.0-alpha.1.tgz
-npx --no-install parity init
+npx --no-install parity init --example
 npx --no-install parity plan
 npx --no-install parity tasks --feature drafts --role phone
 npx --no-install parity check --strict
@@ -121,7 +121,45 @@ Change the phone implementation in `phone/probe.mjs` to remove line breaks.
 Repeat the last command. Only the phone's multiline check should fail.
 No AI service, login, mobile SDK, or Git repository is needed for the example.
 
-## Bring a project
+## Set up your own project
+
+In a new or existing project root, run `parity init` in a terminal. Choose the
+clients, their folders and one or more features. Enter one observable outcome
+per feature. Review the proposed layout before confirming. A blank confirmation
+cancels setup. Defaults are desktop, web, iOS and Android. You can also start
+with a single client or use custom names.
+
+For unattended setup, preview the files and scopes first.
+
+```sh
+parity init --target desktop=apps/home --target web --target ios --target android \
+  --feature "drafts=Keep line breaks." --feature settings --dry-run --json
+```
+
+Remove `--dry-run` to write. Repeat `--target` and `--feature` as needed.
+Names use lowercase letters, digits and hyphens, starting with a letter.
+Each owner gets a separate directory relative to the project root. Use forward
+slashes. Existing sources stay in place. Setup creates missing directories and
+refuses existing `parity.json` or `parity/`, linked paths and overlapping scopes.
+Use your usual framework tools to create the applications.
+
+The generated `parity.json` assigns the clients, shared fixtures in
+`parity/fixtures/` and integration work in `parity/integration/`. Each feature
+starts with one planned logic criterion. Run `parity plan` to see the gaps
+and `parity dispatch --feature drafts` to inspect the assignments. The first
+`parity check --strict` will fail until you provide evidence.
+
+For the drafts example, set `expected` to `"a\nb"` and `require` to `"all"`
+on the first criterion in `parity/features/drafts.json`. Register each client's
+test command in `parity.json`. Have each command save and reload that draft
+through its client and return the observed value under the generated test key
+`drafts`. Run `parity check --feature drafts --strict` again.
+
+For compatibility, bare `parity init` with non-terminal stdin still installs
+the bundled demo. Use explicit targets for automation, `--interactive` to pipe
+wizard answers, or `--example` for the demo.
+
+## Connect your tests
 
 Run from the project root. See [the example configuration](example/parity.json)
 and [feature](example/parity/features/drafts.json). After a local install, prefix
