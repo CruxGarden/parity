@@ -110,3 +110,68 @@ test('demo runs independently of the caller’s project and leaves it unchanged'
   assert.match(output, /4\/4 checks passed/);
   run(1, 'check', '--target', 'phone');
 });
+
+function dashboardData(url) {
+  const html = readFileSync(new URL(url.trim()), 'utf8');
+  return JSON.parse(html.match(/id="snapshot">(.+?)<\/script>/s)[1]);
+}
+
+test('offline dashboard keeps a filtered check distinct from full coverage', t => {
+  const { run, edit, write } = fixture(t);
+  edit(feature, spec => spec.criteria.push({
+    id: 'AC-drafts-3', test: 'pairing', expect: 'Receive the draft', level: 'pair', require: [],
+  }));
+  const report = run(0, 'check', '--target', 'phone', '--json');
+  write('report.json', JSON.stringify(report));
+  const url = run(0, 'dashboard', '--report', 'report.json', '--out', 'parity page.html', '--name', 'Project');
+  const data = dashboardData(url);
+  assert.equal(data.name, 'Project');
+  assert.equal(data.total, 6);
+  assert.equal(data.included, 2);
+  assert.equal(data.verifiedRevision, false);
+  const criteria = data.features[0].criteria;
+  assert.deepEqual(criteria[1].cases.map(c => c.status).sort(), ['pass','untested']);
+  assert.equal(criteria[1].cases.find(c => c.status === 'pass').actual, false);
+  assert.deepEqual(criteria[2].cases.map(c => c.target).sort(), ['desktop->phone','phone->desktop']);
+  assert.ok(criteria[2].cases.every(c => c.status === 'planned'));
+  run(2, 'dashboard', '--out', 'parity page.html');
+  assert.deepEqual(dashboardData(url), data);
+});
+
+test('dashboard never launches runners and treats project content as data', t => {
+  const { run, edit, write } = fixture(t);
+  const unsafe = '</script><script>alert(42)</script>';
+  edit(feature, spec => { spec.title = unsafe; });
+  edit('parity.json', config => {
+    config.runners[0].command = ['node', '-e', 'require("node:fs").writeFileSync("dashboard.html","private marker")'];
+  });
+  const url = run(0, 'dashboard', '--out', 'dashboard.html');
+  const html = readFileSync(new URL(url.trim()), 'utf8');
+  assert.ok(!html.includes('private marker') && !html.includes(unsafe));
+  assert.equal(dashboardData(url).features[0].title, unsafe);
+  assert.equal(dashboardData(url).included, 0);
+  write('invalid.json', '{}');
+  run(2, 'dashboard', '--report', 'invalid.json');
+});
+
+test('dashboard reports failed checks, masks runner errors and rejects stale or duplicate evidence', t => {
+  const { run, write, git } = fixture(t);
+  write('phone/probe.mjs', 'console.error("private message"); process.exit(1)');
+  write('desktop/probe.mjs', 'console.log(JSON.stringify({ multiline: "ab", blank: false }))');
+  git('init', '-q');
+  git('add', '.');
+  git('-c','user.name=Test','-c','user.email=test@example.com','commit','-qm','project');
+  const report = run(1, 'check', '--json');
+  write('report.json', JSON.stringify(report));
+  const url = run(0, 'dashboard', '--report', 'report.json', '--out', 'snapshot.html');
+  assert.ok(!readFileSync(new URL(url.trim()), 'utf8').includes('private message'));
+  assert.deepEqual(dashboardData(url).features[0].criteria[0].cases.map(c => c.status).sort(), ['error', 'fail']);
+  for (const bad of [
+    { ...report, base: 'another-commit' },
+    { ...report, rows: [...report.rows, report.rows[0]] },
+    { ...report, rows: report.rows.map(r => r.status === 'fail' ? { ...r, status: 'pass' } : r) },
+  ]) {
+    write('report.json', JSON.stringify(bad));
+    run(2, 'dashboard', '--report', 'report.json');
+  }
+});

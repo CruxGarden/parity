@@ -25,6 +25,37 @@ as a development dependency and run `npx parity init` in a terminal.
 See [project setup](#set-up-your-own-project) for unattended use.
 The bundled `crux-build` command is optional.
 
+## Explore the web dashboard
+
+From this checkout, run `node ../bin/parity.js dashboard` inside `example/`
+for a plan-only preview. For results, run these commands from a trusted
+project with the dashboard version of Parity installed. Save the report
+outside the working tree so it does not change the recorded Git status.
+
+```sh
+parity check --json > ../checks.json
+parity dashboard --report ../checks.json --name "My project"
+```
+
+Open the printed file URL in a browser. The page works offline and needs
+no server. Add `--out ../coverage.html` to keep it at a new path instead of
+a temporary location. Regenerate after new checks. Failed checks still
+produce a useful JSON report. The dashboard itself never executes runners.
+
+- Choose a summary count to filter acceptance criteria. **Done** means
+  every target passed. **In progress** means some targets passed.
+  **Remaining** has no passes. **Needs attention** takes priority for
+  failed checks, runner errors or missing required setup.
+- Expand a feature, search its title, goal, test, environment or criterion,
+  and choose a test level. Each cell counts passed checks against all
+  planned checks. Select it for expectations, observations, environments
+  and a command to rerun that suite. Pairs include both directions.
+- A partially verified criterion says nothing about who is working on it.
+  A filtered report leaves other targets unverified. A clean matching Git
+  revision provides context, not authentication. Use trusted reports.
+  Review the page before sharing. The HTML embeds the plan, expected values
+  and test observations. It omits runner commands and stderr.
+
 ## Using Parity with an orchestrator
 
 Parity describes the work and verifies the result. A person, an agent or an
@@ -104,6 +135,7 @@ It never edits your project.
 
 | What you want to do | Command |
 | --- | --- |
+| Explore a saved check in a browser | `parity dashboard --report checks.json` |
 | See requirements across clients | `parity plan` |
 | Pick a task yourself | `parity tasks --feature drafts --role phone` |
 | Export assignments for coding agents | `parity dispatch --feature drafts` |
