@@ -118,7 +118,7 @@ function cell(feature, selected, target) {
     td.textContent = '—';
     return td;
   }
-  const score = passed(rows) + '/' + rows.length;
+  const score = passed(rows) + ' / ' + rows.length;
   const state = status(rows);
   const label = platform(target) + ' · ' + (selected.length === 1 ? selected[0].criterion : feature.title) +
     ' · ' + score + ' passed · ' + states[state];
@@ -128,7 +128,7 @@ function cell(feature, selected, target) {
   const fill = element('div');
   fill.style.width = 100 * passed(rows) / rows.length + '%';
   bar.append(fill);
-  action.append(bar, score);
+  action.append(element('span', '', score), bar);
   if (state === 'attention') action.append(icon('attention'));
   td.append(action);
   return td;
