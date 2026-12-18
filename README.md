@@ -17,11 +17,17 @@ directory. The demo breaks one client's handling of line breaks, finds the
 regression and verifies the fix.
 
 ```sh
-npx --yes --package=https://github.com/CruxGarden/parity/releases/download/v0.1.0-alpha.1/cruxgarden-parity-0.1.0-alpha.1.tgz parity demo
+npx --yes --package=@cruxgarden/parity@0.1.0-alpha.2 parity demo
 ```
 
-To use Parity in your own project, install the [release tarball](https://github.com/CruxGarden/parity/releases/tag/v0.1.0-alpha.1)
-as a development dependency and run `npx parity init` in a terminal.
+Install [Parity from npm](https://www.npmjs.com/package/@cruxgarden/parity) in your own project and start the setup wizard.
+
+```sh
+npm install --save-dev --save-exact @cruxgarden/parity@0.1.0-alpha.2
+npx parity init
+```
+
+The [GitHub prerelease](https://github.com/CruxGarden/parity/releases/tag/v0.1.0-alpha.2) includes the package and checksum.
 See [project setup](#set-up-your-own-project) for unattended use.
 The bundled `crux-build` command is optional.
 
@@ -33,8 +39,8 @@ project with the dashboard version of Parity installed. Save the report
 outside the working tree so it does not change the recorded Git status.
 
 ```sh
-parity check --json > ../checks.json
-parity dashboard --report ../checks.json --name "My project"
+npx parity check --json > ../checks.json
+npx parity dashboard --report ../checks.json --name "My project"
 ```
 
 Open the printed file URL in a browser. The page works offline and needs
@@ -209,7 +215,7 @@ From the clone, run `npm ci`, `npm test` and `npm pack`. In a new
 directory, install the resulting tarball and try the bundled example.
 
 ```sh
-npm install --no-save /absolute/path/to/cruxgarden-parity-0.1.0-alpha.1.tgz
+npm install --no-save /absolute/path/to/cruxgarden-parity-0.1.0-alpha.2.tgz
 npx --no-install parity init --example
 npx --no-install parity plan
 npx --no-install parity tasks --feature drafts --role phone

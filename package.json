@@ -1,6 +1,6 @@
 {
   "name": "@cruxgarden/parity",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "Plan and verify feature parity across independent clients with shared tests and handoffs for people and agents.",
   "type": "module",
   "bin": {

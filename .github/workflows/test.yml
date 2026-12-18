@@ -26,7 +26,9 @@ jobs:
           npm install --no-save ../cruxgarden-parity-*.tgz
           npx --no-install parity demo
           npx --no-install parity init --example
-          npx --no-install parity check --strict
+          npx --no-install parity check --strict --json > ../example-checks.json
+          npx --no-install parity dashboard --report ../example-checks.json --out ../example-dashboard.html
+          test -s ../example-dashboard.html
           mkdir product
           cd product
           npx --no-install parity init --target desktop=apps/desktop --target web --feature drafts
@@ -57,7 +59,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" cruxgarden-parity-*.tgz SHA256SUMS \
             --verify-tag --prerelease --title "Parity $GITHUB_REF_NAME" --notes-file - <<'NOTES'
-          A standalone CLI for testing shared behavior across independent clients. Run it directly or pass JSON assignments to your own tools.
+          Compare independent clients in the Parity dashboard. Open a saved report offline, or serve a private local dashboard to add features, start a configured client and capture screenshots.
 
           With Node.js 22 or newer, download the attached package and run these commands from the same directory.
 
