@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { init, initHelp } from '../src/init.js';
 import { dashboard, dashboardHelp } from '../src/dashboard/index.js';
+import { runLocal } from '../src/local.js';
 import { demo } from '../src/demo.js';
 import { review } from '../src/review.js';
 import { load, revision, select } from '../src/project.js';
@@ -16,6 +17,9 @@ const help = [
   '  parity demo                             See a failing check and its fix in a temporary project',
   '  parity init                             Set up clients and features (see init --help)',
   '  parity dashboard [--report FILE]        Generate an offline web dashboard',
+  '  parity dashboard --serve [--local FILE]  Add features and run configured local actions',
+  '  parity start [--target NAME] [--local FILE]   Launch a local client',
+  '  parity capture [--target NAME] [--local FILE] [--out DIR]  Capture PNG screenshots',
   '  parity plan [filters]                   See expectations and gaps',
   '  parity tasks --feature NAME [--role R]  Choose work or open a task',
   '  parity dispatch --feature NAME [--role R]  Export tasks without starting workers',
@@ -59,6 +63,7 @@ async function main() {
   if (!action || action === '-h' || action === '--help' || args.includes('--help')) return console.log(help);
   if (action === '--version') return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version);
   const root = process.cwd();
+  if (action === 'start' || action === 'capture') return runLocal(root, action, args);
   if (action === 'demo') {
     if (args.length) throw new Error('Run parity demo without options');
     return demo(fileURLToPath(new URL('../example', import.meta.url)));

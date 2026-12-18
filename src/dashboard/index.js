@@ -5,8 +5,14 @@ import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { load, revision, suite } from '../project.js';
+import { images, localActions } from '../local.js';
+import { featureSpec, serve } from './server.js';
 
 export const dashboardHelp = `parity dashboard [--report checks.json] [--out dashboard.html] [--name "Project"]
+
+parity dashboard --serve [--local parity.local.json] [--report checks.json]
+Use --screenshots DIR to include up to 32 PNGs in either mode.
+Use --serve to write new features locally. Only use --local with trusted commands.
 
 Read the current plan and optionally a saved parity check --json report.
 Print the file URL of an interactive offline page. Never runs a test.
@@ -68,7 +74,7 @@ export function snapshot(project, rev, report, name) {
 }
 
 export function render(data) {
-  const script = asset('view.js');
+  const script = asset('view.js') + '\n' + featureSpec.toString() + '\n' + asset('actions.js');
   const hash = createHash('sha256').update(script).digest('base64');
   const parts = { script, hash, css: asset('style.css'), json: JSON.stringify(data).replaceAll('<', '\\u003c') };
   return asset('index.html').replace(/{{(script|hash|css|json)}}/g, (_, part) => parts[part]);
@@ -76,9 +82,24 @@ export function render(data) {
 
 export function dashboard(root, args) {
   const string = { type: 'string' };
-  const { values } = parseArgs({ args, options: { out: string, report: string, name: string } });
+  const { values } = parseArgs({ args, options: { out: string, report: string, name: string, screenshots: string, serve: { type: 'boolean' }, local: string } });
   const report = values.report === undefined ? undefined : JSON.parse(readFileSync(resolve(root, values.report), 'utf8'));
-  const html = render(snapshot(load(root), revision(root), report, values.name));
+  const shots = images(values.screenshots && resolve(root,values.screenshots));
+  function page(session) {
+    const data = snapshot(load(root),revision(root),report,values.name);
+    const fresh = session?.captures ?? [];
+    const saved = shots.filter(shot => !fresh.some(c => c.name === shot.name));
+    return render({...data, controls: session?.controls, shots: [...fresh, ...saved]});
+  }
+  if (values.serve) {
+    if (values.out) throw Error('Choose --out or --serve.');
+    page();
+    const server=serve(root,localActions(load(root),values.local),page);
+    for(const signal of ['SIGINT','SIGTERM']) process.once(signal,server.stop);
+    return;
+  }
+  if (values.local) throw Error('--local requires --serve.');
+  const html = page();
   const path = values.out === undefined ? join(mkdtempSync(join(tmpdir(), 'parity-')), 'dashboard.html') :
     resolve(root, values.out);
   writeFileSync(path, html, { flag: 'wx', mode: 0o600 });

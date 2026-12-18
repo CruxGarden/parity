@@ -24,7 +24,7 @@ function fixture(t) {
     write(file, JSON.stringify(data));
   };
   run(0, 'init');
-  return { run, edit, write, git: (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim() };
+  return { cwd, run, edit, write, git: (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim() };
 }
 
 test('fresh checks identify one drift and preserve the other client', t => {
@@ -174,4 +174,44 @@ test('dashboard reports failed checks, masks runner errors and rejects stale or 
     write('report.json', JSON.stringify(bad));
     run(2, 'dashboard', '--report', 'report.json');
   }
+});
+
+test('dashboard writes only new, valid planned features and protects local actions', async t => {
+  const {cwd, run} = fixture(t);
+  const {serve} = await import('../src/dashboard/server.js');
+  const local = serve(cwd, new Map(), () => '<p>OK</p>');
+  t.after(() => local.stop());
+  await new Promise(resolve => local.once('listening', resolve));
+  const {origin} = new URL(local.url);
+  const post = (key, source = origin, path = 'add') => fetch(local.url + path, {
+    method:'POST', headers:{Origin:source,'Content-Type':'application/json'},
+    body:JSON.stringify({key, title:'Notes', goal:'Share notes', level:'ui', outcomes:['Edit','Read'],
+      required:[], command:['node','-v']})
+  });
+  assert.equal((await post('notes','https://example.com')).status, 403);
+  assert.equal((await post('../outside')).status, 400);
+  assert.equal((await post('notes',origin,'start')).status, 400);
+  assert.equal((await post('notes')).status, 201);
+  assert.equal((await post('notes')).status, 400);
+  const rows = run(0,'plan','--feature','notes','--json').rows;
+  assert.equal(rows.length,4);
+  assert.ok(rows.every(r=>r.status==='planned'));
+});
+
+test('local actions are opt-in and captures are isolated from the working directory', t => {
+  const {run,write} = fixture(t);
+  write('parity.local.json',JSON.stringify({desktop:{
+    start:[process.execPath,'-e','console.log("ready")'],
+    capture:[process.execPath,'-e',`require('fs').writeFileSync('scene.png',Buffer.from("89504e470d0a1a0a","hex"))`]
+  }}));
+  assert.equal(run(0,'start').trim(),'ready');
+  run(2,'start','--target','missing');
+  run(0,'capture','--out','frames');
+  run(2,'capture','--out','frames');
+  const url=run(0,'dashboard','--screenshots','frames','--out','gallery.html');
+  const data=dashboardData(url);
+  assert.equal(data.shots[0].name,'scene.png');
+  assert.equal(data.controls,undefined);
+  write('frames/untrusted.png','not an image');
+  run(2,'dashboard','--screenshots','frames');
 });

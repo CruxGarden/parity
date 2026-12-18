@@ -56,6 +56,58 @@ produce a useful JSON report. The dashboard itself never executes runners.
   Review the page before sharing. The HTML embeds the plan, expected values
   and test observations. It omits runner commands and stderr.
 
+### Work locally
+
+Run `parity dashboard --serve` in a trusted checkout. Open the private
+loopback URL printed in the terminal. Anyone with the URL on this computer
+can add a feature and use the actions you enable. Keep it private and stop
+the server with Ctrl+C when finished.
+
+**Add feature** saves a new `parity/features/<id>.json` without overwriting
+an existing file. Enter one observable outcome per line. Leave the required
+platforms unchecked to start with a plan. Checking a platform makes the
+gate fail until the criterion has an expected value and a passing runner.
+Pair checks cover every direction between the selected platforms.
+Review the file with Git. The offline dashboard downloads the same JSON
+for you to save in the project.
+
+### Launch a client and capture screenshots
+
+You can give Parity a local command for each configured target. Keep
+machine-specific paths outside Git. For example, a local
+`parity.local.json` for a desktop executable that supports screenshots
+could look like this.
+
+```json
+{
+  "desktop": {
+    "start": ["/path/to/my-app"],
+    "capture": ["/path/to/my-app", "--screenshots"]
+  }
+}
+```
+
+```sh
+parity start --target desktop
+parity capture --target desktop --out ../new-frames
+parity dashboard --serve --local parity.local.json --screenshots ../new-frames
+```
+
+Review command files before using them. The dashboard only enables launch
+and capture with an explicit `--local FILE`. The two CLI commands default to
+`parity.local.json` and also accept `--local FILE`. Use an executable and
+separate arguments, with no shell expansion. Start runs in the project
+root. Use a foreground process so Stop can terminate that child.
+
+Capture runs the project's screenshot command inside a fresh output folder.
+Write PNGs there using the working directory or `PARITY_SCREENSHOTS`. Use
+`PARITY_ROOT` for the project path. The dashboard allows two minutes per
+capture and prints the output folder in the terminal. Capture only test
+data you can share. Parity never records your entire desktop on its own.
+Use `--screenshots DIR` in either mode to include up to 32 PNGs totaling
+32 MiB. Offline HTML includes the images. Screenshots provide visual
+context and never change a test result.
+
 ## Using Parity with an orchestrator
 
 Parity describes the work and verifies the result. A person, an agent or an

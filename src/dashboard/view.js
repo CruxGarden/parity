@@ -57,6 +57,7 @@ const opened = new Set();
 let filter = 'all';
 
 function show(title) {
+  document.querySelector('dialog').classList.remove('wide');
   $('title').textContent = title;
   $('details').replaceChildren();
   document.querySelector('dialog').showModal();
@@ -70,7 +71,7 @@ $('about').onclick = () => {
     ['Remaining', 'No passing evidence yet. Planned checks need a runner or expected value. Untested checks have no result in this snapshot.'],
     ['Needs attention', 'At least one check failed, a runner errored or required setup is missing. This takes precedence over partial progress.'],
     ['Coverage', 'The counts in each column show passed checks out of all planned checks. Pairs count each direction separately. Select a cell to inspect individual results.'],
-    ['Refreshing', 'This page is an offline snapshot. Run parity check --json in a trusted project and regenerate it with parity dashboard --report.'],
+    ['Refreshing', data.controls ? 'Reload for plan changes. Restart with a fresh check report for updated test results.' : 'Run parity check --json and regenerate with parity dashboard --report to refresh results.'],
   ]) $('details').append(element('h3', '', title), element('p', '', text));
 };
 $('close').onclick = () => document.querySelector('dialog').close();
