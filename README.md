@@ -1,4 +1,4 @@
-# Parity
+# Crux Garden Build
 
 **One feature. Multiple codebases. See which clients actually pass.**
 
@@ -10,7 +10,44 @@ across platforms. Write the acceptance criteria once. Give each client its own
 implementation and test command. Parity runs those commands, compares the
 observed behavior with the spec, and shows where the clients diverge.
 
-## See it in 30 seconds
+## Build across projects
+
+The package still installs the original `parity` command. The new
+`crux-build` command coordinates existing build systems and Parity checks.
+A project owns its own SDK, dependencies and test commands. Humans and
+agents can inspect the same jobs. No AI provider is required.
+
+Add `crux-build.json` to a trusted workspace. Project paths are relative
+to that file. This example assumes a second checkout at `../api`.
+
+```json
+{
+  "version": 1,
+  "projects": {"home": ".", "api": "../api"},
+  "jobs": [
+    {"id":"runtime","project":"api","paths":["src/"],"command":["npm","run","build:local"]},
+    {"id":"check","project":"home","paths":["tests/"],"needs":["runtime"],"command":["npm","test"]}
+  ]
+}
+```
+
+- `crux-build plan check` lists the prerequisites in execution order.
+- `crux-build dispatch check` emits versioned JSON with checkout paths, Git
+  revisions, dirty state, suggested edit scopes, dependencies and replay commands.
+  A missing checkout has no revision. Dispatch never starts agents.
+- `crux-build run check --json` executes the dependency closure sequentially,
+  once per job. An unsuccessful job blocks its descendants. Independent jobs
+  still run. The report includes exit status, duration and the last 5,000
+  output characters for each command. Protect it as you would build logs.
+- Omit the job names to select everything. Exit 0 indicates success, 1 a job
+  failure and 2 an invocation or configuration error.
+
+Only run reviewed manifests. Paths are coordination hints. Jobs have the
+caller's permissions and inherit its environment. An app integrating this
+tool should display the resolved commands and checkouts before launch.
+Read-only inspection and explicit execution must stay separate.
+
+## See Parity in 30 seconds
 
 Use Node.js 22 or newer. The demo needs no packages, AI account or mobile SDK.
 

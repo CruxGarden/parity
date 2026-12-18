@@ -1,10 +1,11 @@
 {
   "name": "@cruxgarden/parity",
   "version": "0.1.0-alpha.1",
-  "description": "Plan and verify feature parity across independent clients, with human tasks and agent-readable handoffs.",
+  "description": "Crux Garden Build coordinates projects, native builds and parity checks for humans and agents.",
   "type": "module",
   "bin": {
-    "parity": "bin/parity.js"
+    "parity": "bin/parity.js",
+    "crux-build": "bin/crux-build.js"
   },
   "engines": {
     "node": ">=22"
