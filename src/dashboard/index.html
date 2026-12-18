@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'sha256-{{hash}}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parity</title>
+<style>{{css}}</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M1 23 10 5h8L9 23Z" fill="currentColor"/><path d="M12 27 23 5h8L20 27Z"/></svg>Parity</div>
+  <h1 id="name"></h1>
+  <span id="rev"></span>
+  <button id="about"><span data-icon="help"></span> Guide</button>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <span id="meta"></span>
+    <div class="actions">
+      <select id="client" aria-label="Local client" hidden></select>
+      <button id="launch" hidden>Start project</button>
+      <button id="capture" hidden>Take screenshots</button>
+      <button id="gallery" hidden>Screenshots</button>
+      <button id="add" class="primary">+ Add feature</button>
+    </div>
+  </div>
+  <div id="feedback" role="status"></div>
+  <div id="notice" hidden></div>
+  <section aria-label="Progress by acceptance criterion" id="overview">
+    <div id="summary"></div><div id="track"></div>
+  </section>
+  <div class="tools">
+    <h2>Coverage <span id="count"></span></h2>
+    <label class="search"><span data-icon="search"></span><input id="search" type="search" aria-label="Search features or criteria" placeholder="Search features or criteria"></label>
+    <select id="level" aria-label="Test level"><option value="">All levels</option></select>
+    <button id="expand" aria-expanded="false"></button>
+  </div>
+  <div class="scroll">
+    <table aria-label="Feature coverage by platform"><thead id="columns"></thead><tbody id="matrix"></tbody></table>
+    <p id="empty" hidden>No matching criteria. <button id="clear">Clear filters</button></p>
+  </div>
+  <footer><span id="caption" aria-live="polite"></span><span id="stamp"></span></footer>
+</main>
+<dialog aria-labelledby="title"><div class="top"><h2 id="title"></h2><button id="close" aria-label="Close" data-icon="close"></button></div><div id="details"></div></dialog>
+<script type="application/json" id="snapshot">{{json}}</script>
+<script>{{script}}</script>
+</body></html>

@@ -24,7 +24,7 @@ function fixture(t) {
     write(file, JSON.stringify(data));
   };
   run(0, 'init');
-  return { run, edit, write, git: (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim() };
+  return { cwd, run, edit, write, git: (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim() };
 }
 
 test('fresh checks identify one drift and preserve the other client', t => {
@@ -109,4 +109,109 @@ test('demo runs independently of the caller’s project and leaves it unchanged'
   assert.match(output, /AC-drafts-1 phone\s+FAIL/);
   assert.match(output, /4\/4 checks passed/);
   run(1, 'check', '--target', 'phone');
+});
+
+function dashboardData(url) {
+  const html = readFileSync(new URL(url.trim()), 'utf8');
+  return JSON.parse(html.match(/id="snapshot">(.+?)<\/script>/s)[1]);
+}
+
+test('offline dashboard keeps a filtered check distinct from full coverage', t => {
+  const { run, edit, write } = fixture(t);
+  edit(feature, spec => spec.criteria.push({
+    id: 'AC-drafts-3', test: 'pairing', expect: 'Receive the draft', level: 'pair', require: [],
+  }));
+  const report = run(0, 'check', '--target', 'phone', '--json');
+  write('report.json', JSON.stringify(report));
+  const url = run(0, 'dashboard', '--report', 'report.json', '--out', 'parity page.html', '--name', 'Project');
+  const data = dashboardData(url);
+  assert.equal(data.name, 'Project');
+  assert.equal(data.total, 6);
+  assert.equal(data.included, 2);
+  assert.equal(data.verifiedRevision, false);
+  const criteria = data.features[0].criteria;
+  assert.deepEqual(criteria[1].cases.map(c => c.status).sort(), ['pass','untested']);
+  assert.equal(criteria[1].cases.find(c => c.status === 'pass').actual, false);
+  assert.deepEqual(criteria[2].cases.map(c => c.target).sort(), ['desktop->phone','phone->desktop']);
+  assert.ok(criteria[2].cases.every(c => c.status === 'planned'));
+  run(2, 'dashboard', '--out', 'parity page.html');
+  assert.deepEqual(dashboardData(url), data);
+});
+
+test('dashboard never launches runners and treats project content as data', t => {
+  const { run, edit, write } = fixture(t);
+  const unsafe = '</script><script>alert(42)</script>';
+  edit(feature, spec => { spec.title = unsafe; });
+  edit('parity.json', config => {
+    config.runners[0].command = ['node', '-e', 'require("node:fs").writeFileSync("dashboard.html","private marker")'];
+  });
+  const url = run(0, 'dashboard', '--out', 'dashboard.html');
+  const html = readFileSync(new URL(url.trim()), 'utf8');
+  assert.ok(!html.includes('private marker') && !html.includes(unsafe));
+  assert.equal(dashboardData(url).features[0].title, unsafe);
+  assert.equal(dashboardData(url).included, 0);
+  write('invalid.json', '{}');
+  run(2, 'dashboard', '--report', 'invalid.json');
+});
+
+test('dashboard reports failed checks, masks runner errors and rejects stale or duplicate evidence', t => {
+  const { run, write, git } = fixture(t);
+  write('phone/probe.mjs', 'console.error("private message"); process.exit(1)');
+  write('desktop/probe.mjs', 'console.log(JSON.stringify({ multiline: "ab", blank: false }))');
+  git('init', '-q');
+  git('add', '.');
+  git('-c','user.name=Test','-c','user.email=test@example.com','commit','-qm','project');
+  const report = run(1, 'check', '--json');
+  write('report.json', JSON.stringify(report));
+  const url = run(0, 'dashboard', '--report', 'report.json', '--out', 'snapshot.html');
+  assert.ok(!readFileSync(new URL(url.trim()), 'utf8').includes('private message'));
+  assert.deepEqual(dashboardData(url).features[0].criteria[0].cases.map(c => c.status).sort(), ['error', 'fail']);
+  for (const bad of [
+    { ...report, base: 'another-commit' },
+    { ...report, rows: [...report.rows, report.rows[0]] },
+    { ...report, rows: report.rows.map(r => r.status === 'fail' ? { ...r, status: 'pass' } : r) },
+  ]) {
+    write('report.json', JSON.stringify(bad));
+    run(2, 'dashboard', '--report', 'report.json');
+  }
+});
+
+test('dashboard writes only new, valid planned features and protects local actions', async t => {
+  const {cwd, run} = fixture(t);
+  const {serve} = await import('../src/dashboard/server.js');
+  const local = serve(cwd, new Map(), () => '<p>OK</p>');
+  t.after(() => local.stop());
+  await new Promise(resolve => local.once('listening', resolve));
+  const {origin} = new URL(local.url);
+  const post = (key, source = origin, path = 'add') => fetch(local.url + path, {
+    method:'POST', headers:{Origin:source,'Content-Type':'application/json'},
+    body:JSON.stringify({key, title:'Notes', goal:'Share notes', level:'ui', outcomes:['Edit','Read'],
+      required:[], command:['node','-v']})
+  });
+  assert.equal((await post('notes','https://example.com')).status, 403);
+  assert.equal((await post('../outside')).status, 400);
+  assert.equal((await post('notes',origin,'start')).status, 400);
+  assert.equal((await post('notes')).status, 201);
+  assert.equal((await post('notes')).status, 400);
+  const rows = run(0,'plan','--feature','notes','--json').rows;
+  assert.equal(rows.length,4);
+  assert.ok(rows.every(r=>r.status==='planned'));
+});
+
+test('local actions are opt-in and captures are isolated from the working directory', t => {
+  const {run,write} = fixture(t);
+  write('parity.local.json',JSON.stringify({desktop:{
+    start:[process.execPath,'-e','console.log("ready")'],
+    capture:[process.execPath,'-e',`require('fs').writeFileSync('scene.png',Buffer.from("89504e470d0a1a0a","hex"))`]
+  }}));
+  assert.equal(run(0,'start').trim(),'ready');
+  run(2,'start','--target','missing');
+  run(0,'capture','--out','frames');
+  run(2,'capture','--out','frames');
+  const url=run(0,'dashboard','--screenshots','frames','--out','gallery.html');
+  const data=dashboardData(url);
+  assert.equal(data.shots[0].name,'scene.png');
+  assert.equal(data.controls,undefined);
+  write('frames/untrusted.png','not an image');
+  run(2,'dashboard','--screenshots','frames');
 });

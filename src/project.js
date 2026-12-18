@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const slug = x => typeof x === 'string' && /^[a-z][a-z0-9-]*$/.test(x);
+export const slug = x => typeof x === 'string' && /^[a-z][a-z0-9-]*$/.test(x);
 const text = x => typeof x === 'string' && x.trim() !== '';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const unique = xs => Array.isArray(xs) && new Set(xs).size === xs.length;
@@ -23,8 +23,7 @@ export function revision(cwd) {
   }
 }
 
-export function load(root) {
-  const config = read(join(root, 'parity.json'));
+export function validateOwners(config) {
   fields(config, ['version', 'owners', 'integration', 'contract', 'runners'], 'parity.json');
   requireThat(config.version === 1 && object(config.owners) && Array.isArray(config.runners), 'Expected version 1, owners and runners');
   const targets = [], paths = [];
@@ -49,6 +48,12 @@ export function load(root) {
     scope(owner.paths, role);
   }
   requireThat(targets.length && unique(targets), 'Each target needs one owner');
+  return targets;
+}
+
+export function load(root) {
+  const config = read(join(root, 'parity.json'));
+  const targets = validateOwners(config);
   const pairs = targets.flatMap(a => targets.filter(b => b !== a).map(b => a + '->' + b));
   const folder = join(root, 'parity/features');
   const specs = new Map(), rows = [];
