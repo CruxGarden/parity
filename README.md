@@ -1,15 +1,61 @@
 # Parity
 
-One product, several independently built clients. Parity turns each feature into
-a list of checks per client. People and coding agents can divide the work, run
-the same checks, and see exactly which behaviors still need evidence.
+**One feature. Multiple codebases. See which clients actually pass.**
 
-For example, a message composer can pass on both phones while sending a message
-from one to the other remains untested. Parity tracks those separately.
+[![Test Parity](https://github.com/CruxGarden/parity/actions/workflows/test.yml/badge.svg)](https://github.com/CruxGarden/parity/actions/workflows/test.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-## Try the local alpha
+Parity is a CLI for developers and AI coding agents working on the same product
+across platforms. Write the acceptance criteria once. Give each client its own
+implementation and test command. Parity runs those commands, compares the
+observed behavior with the spec, and shows where the clients diverge.
 
-Use Node 22 or newer. Run `npm ci`, `npm test` and `npm pack` here. In a new
+## See it in 30 seconds
+
+Use Node.js 22 or newer. The demo needs no packages, AI account or mobile SDK.
+
+```sh
+git clone https://github.com/CruxGarden/parity.git
+cd parity
+npm run demo
+```
+
+The demo introduces a bug in a temporary project. The phone drops line breaks
+from a draft while the desktop preserves them.
+
+```text
+AC-drafts-1 phone    FAIL
+AC-drafts-1 desktop  PASS
+AC-drafts-2 phone    PASS
+AC-drafts-2 desktop  PASS
+```
+
+Parity narrows the failure to the phone and shows the exact command to retest.
+The demo then restores the working implementation and runs both clients again.
+It never edits your project.
+
+## From a feature to a checked change
+
+| What you want to do | Command |
+| --- | --- |
+| See requirements across clients | `parity plan` |
+| Pick a task yourself | `parity tasks --feature drafts --role phone` |
+| Export assignments for coding agents | `parity dispatch --feature drafts` |
+| Check the phone implementation | `parity check --target phone` |
+| Require every planned case to pass | `parity check --strict` |
+
+A passing logic check only proves logic. Parity tracks UI, device and
+client-to-client checks separately. Two chat apps can each preserve a draft
+without either proving that a message can cross from one to the other.
+
+[Crux Garden Home](https://github.com/CruxGarden/crux-garden/pull/9) is the
+first integration. A shared lighting spec covers a Qt desktop app, a React
+component, a Swift model and a Kotlin model. Desktop checks click through the
+real Qt settings picker. The adapters live with the product.
+
+## Try the alpha CLI
+
+From the clone, run `npm ci`, `npm test` and `npm pack`. In a new
 directory, install the resulting tarball and try the bundled example.
 
 ```sh

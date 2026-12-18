@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { demo } from '../src/demo.js';
 import { review } from '../src/review.js';
 import { load, revision, select } from '../src/project.js';
 import { tasks, printTasks } from '../src/tasks.js';
@@ -11,6 +12,7 @@ import { check, success } from '../src/check.js';
 const help = [
   'Parity · one feature, independent clients',
   '',
+  '  parity demo                             See a failing check and its fix in a temporary project',
   '  parity init                             Create a small working example',
   '  parity plan [filters]                   See expectations and gaps',
   '  parity tasks --feature NAME [--role R]  Choose work or open a task',
@@ -50,6 +52,10 @@ function main() {
   if (!action || action === '-h' || action === '--help' || args.includes('--help')) return console.log(help);
   if (action === '--version') return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version);
   const root = process.cwd();
+  if (action === 'demo') {
+    if (args.length) throw new Error('Run parity demo without options');
+    return demo(fileURLToPath(new URL('../example', import.meta.url)));
+  }
   if (action === 'init') {
     if (args.length) throw new Error('Run parity init in an empty directory');
     const example = fileURLToPath(new URL('../example', import.meta.url));

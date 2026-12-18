@@ -3,10 +3,38 @@
   "version": "0.1.0-alpha.1",
   "description": "Plan and verify feature parity across independent clients, with human tasks and agent-readable handoffs.",
   "type": "module",
-  "bin": { "parity": "bin/parity.js" },
-  "engines": { "node": ">=22" },
-  "files": ["bin", "src", "example", "LICENSE", "README.md"],
+  "bin": {
+    "parity": "bin/parity.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "bin",
+    "src",
+    "example",
+    "LICENSE",
+    "README.md"
+  ],
   "license": "MIT",
-  "scripts": { "test": "node --test", "prepack": "npm test" },
-  "keywords": ["acceptance-testing", "feature-parity", "cli", "cross-platform", "agents"]
+  "scripts": {
+    "test": "node --test",
+    "prepack": "npm test",
+    "demo": "node bin/parity.js demo"
+  },
+  "keywords": [
+    "acceptance-testing",
+    "feature-parity",
+    "cli",
+    "cross-platform",
+    "agents"
+  ],
+  "homepage": "https://github.com/CruxGarden/parity#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CruxGarden/parity.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CruxGarden/parity/issues"
+  }
 }

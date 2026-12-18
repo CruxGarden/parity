@@ -23,5 +23,6 @@ jobs:
           mkdir smoke
           cd smoke
           npm install --no-save ../cruxgarden-parity-*.tgz
+          npx --no-install parity demo
           npx --no-install parity init
           npx --no-install parity check --strict

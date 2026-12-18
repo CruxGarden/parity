@@ -101,3 +101,12 @@ test('review uses the original scope even if a worker edits the policy', t => {
   git('add', 'parity.json');
   assert.deepEqual(run(1, ...args).outside, ['parity.json', 'unassigned.txt']);
 });
+
+test('demo runs independently of the caller’s project and leaves it unchanged', t => {
+  const { run, write } = fixture(t);
+  write('phone/probe.mjs', 'process.exit(5)');
+  const output = run(0, 'demo');
+  assert.match(output, /AC-drafts-1 phone\s+FAIL/);
+  assert.match(output, /4\/4 checks passed/);
+  run(1, 'check', '--target', 'phone');
+});
