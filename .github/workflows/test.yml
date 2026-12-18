@@ -31,3 +31,39 @@ jobs:
           ../smoke/node_modules/.bin/parity init --target desktop=apps/desktop --target web --feature drafts
           ../smoke/node_modules/.bin/parity plan --json
           ../smoke/node_modules/.bin/parity dispatch --feature drafts
+
+  prerelease:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-alpha.')
+    needs: cli
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22.19.0
+      - name: Pack the checked version
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          npm pack --ignore-scripts
+          sha256sum cruxgarden-parity-*.tgz > SHA256SUMS
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" cruxgarden-parity-*.tgz SHA256SUMS \
+            --verify-tag --prerelease --title "Parity $GITHUB_REF_NAME" --notes-file - <<'NOTES'
+          A standalone CLI for testing shared behavior across independent clients. Run it directly or pass JSON assignments to your own tools.
+
+          With Node.js 22 or newer, download the attached package and run these commands from the same directory.
+
+          ```sh
+          npm install --no-save ./cruxgarden-parity-*.tgz
+          npx --no-install parity demo
+          ```
+
+          Run `npx --no-install parity init` in a terminal to set up a project. Each client needs its own test adapter. Only run checks and build jobs in trusted projects.
+          NOTES

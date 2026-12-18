@@ -1,4 +1,4 @@
-# Crux Garden Build
+# Parity
 
 **One feature. Multiple codebases. See which clients actually pass.**
 
@@ -9,6 +9,21 @@ Parity is a CLI for developers and AI coding agents working on the same product
 across platforms. Write the acceptance criteria once. Give each client its own
 implementation and test command. Parity runs those commands, compares the
 observed behavior with the spec, and shows where the clients diverge.
+
+## Try the alpha
+
+With Node.js 22 or newer, run the demo from the tagged release in a temporary
+directory. The demo breaks one client's handling of line breaks, finds the
+regression and verifies the fix.
+
+```sh
+npx --yes --package=https://github.com/CruxGarden/parity/releases/download/v0.1.0-alpha.1/cruxgarden-parity-0.1.0-alpha.1.tgz parity demo
+```
+
+To use Parity in your own project, install the [release tarball](https://github.com/CruxGarden/parity/releases/tag/v0.1.0-alpha.1)
+as a development dependency and run `npx parity init` in a terminal.
+See [project setup](#set-up-your-own-project) for unattended use.
+The bundled `crux-build` command is optional.
 
 ## Using Parity with an orchestrator
 
@@ -104,7 +119,7 @@ first integration. A shared lighting spec covers a Qt desktop app, a React
 component, a Swift model and a Kotlin model. Desktop checks click through the
 real Qt settings picker. The adapters live with the product.
 
-## Try the alpha CLI
+## Test a local package
 
 From the clone, run `npm ci`, `npm test` and `npm pack`. In a new
 directory, install the resulting tarball and try the bundled example.
